@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jurnal Mengajar - SD Islam Mapurujaya</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Vue 3 CDN for reactive state management -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+            .page-break {
+                page-break-after: always;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 selection:bg-emerald-200 min-h-screen">
+    <div id="app">
+        <!-- Toast Notification -->
+        <div v-if="toast.show" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 no-print transition-all duration-300">
+            <div :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-500'" class="flex items-center px-5 py-3 rounded-xl shadow-xl text-white font-medium text-sm gap-3">
+                <i :class="toast.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'" class="text-lg"></i>
+                <span>{{ toast.message }}</span>
+            </div>
+        </div>
+
+        <!-- 1. LOGIN SCREEN -->
+        <div v-if="!currentUser" class="flex items-center justify-center min-h-screen relative overflow-hidden bg-slate-900">
+            <!-- Background Image with Overlay -->
+            <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center opacity-30"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-900/60 to-slate-900/80"></div>
+            
+            <div class="relative z-10 w-full max-w-md bg-white p-8 rounded-3xl shadow-2xl mx-4 border border-emerald-100/20">
+                <div class="flex flex-col items-center mb-6">
+                    <div class="w-24 h-24 bg-white rounded-full shadow-lg flex items-center justify-center mb-4 p-2 border-4 border-emerald-50 ring-2 ring-emerald-500/20">
+                        <img 
+                            :src="logoUrl" 
+                            alt="Logo SDI Mapurujaya" 
+                            class="w-full h-full object-contain"
+                            @error="onLogoError"
+                        />
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800 text-center tracking-tight">Jurnal Mengajar Harian</h2>
+                    <h3 class="text-emerald-600 font-bold text-sm tracking-wide uppercase mt-1">SD Islam Mapurujaya</h3>
+                </div>
+
+                <div v-if="loginError" class="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-xs flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-base"></i>
+                    <span>{{ loginError }}</span>
+                </div>
+
+                <form @submit.prevent="handleLogin" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1.5">Nama Guru / Admin</label>
+                        <div class="relative">
+                            <select
+                                v-model="loginForm.name"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition bg-slate-50 text-slate-700 font-medium text-sm appearance-none"
+                                required
+                            >
+                                <option value="" disabled>-- Pilih Nama Guru --</option>
+                                <option v-for="user in userList" :key="user.name" :value="user.name">
+                                    {{ user.name }}
+                                </option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1.5">Password (NIY)</label>
+                        <div class="relative">
+                            <input
+                                :type="showPassword ? 'text' : 'password'"
+                                v-model="loginForm.password"
+                                placeholder="Masukkan NIY Anda"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition bg-slate-50 text-slate-700 font-medium text-sm pr-12"
+                                required
+                            />
+                            <button
+                                type="button"
+                                @click="showPassword = !showPassword"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-2 text-sm focus:outline-none"
+                            >
+                                <i :class="showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex justify-center items-center gap-2 mt-4 active:scale-[0.99]"
+                    >
+                        <span>Masuk Aplikasi</span>
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+                    <p class="text-xs text-slate-400">Sistem Informasi Jurnal Mengajar Digital</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. MAIN APPLICATION (LOGGED IN) -->
+        <div v-else class="flex flex-col min-h-screen">
+            <!-- Navigation Header -->
+            <header class="bg-emerald-800 text-white shadow-lg no-print sticky top-0 z-40">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center p-1 shadow-inner">
+                            <img 
+                                :src="logoUrl" 
+                                alt="Logo SDI Mapurujaya" 
+                                class="w-full h-full object-contain"
+                                @error="onLogoError"
+                            />
+                        </div>
+                        <div>
+                            <h1 class="text-lg font-bold leading-none tracking-tight">SD Islam Mapurujaya</h1>
+                            <p class="text-emerald-200 text-xs mt-1">Sistem Jurnal Mengajar Guru</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <div class="hidden sm:block text-right">
+                            <p class="text-sm font-semibold leading-tight">{{ currentUser.name }}</p>
+                            <span class="inline-block text-[11px] bg-emerald-900/60 text-emerald-200 px-2 py-0.5 rounded-md mt-0.5 font-medium">
+                                {{ currentUser.role === 'admin' ? 'Kepala Sekolah' : 'Guru Pengajar' }}
+                            </span>
+                        </div>
+                        <button 
+                            @click="handleLogout"
+                            class="p-2.5 bg-emerald-900/80 hover:bg-red-600 text-emerald-100 hover:text-white rounded-xl transition-all shadow-sm focus:outline-none flex items-center gap-2 text-xs font-semibold"
+                            title="Keluar dari sistem"
+                        >
+                            <i class="fa-solid fa-power-off"></i>
+                            <span class="hidden md:inline">Keluar</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+                
+                <!-- A. GURU DASHBOARD -->
+                <div v-if="currentUser.role === 'teacher'" class="max-w-4xl mx-auto">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center">
+                                    <i class="fa-solid fa-pen-to-square text-white text-base"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-base font-bold">Formulir Jurnal Mengajar</h2>
+                                    <p class="text-xs text-slate-400">Isi rekap pembelajaran hari ini dengan teliti</p>
+                                </div>
+                            </div>
+                            <!-- App script connection badge -->
+                            <div v-if="scriptUrl" class="text-xs bg-emerald-950 text-emerald-400 px-3 py-1.5 rounded-full border border-emerald-800/80 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="hidden sm:inline">Terhubung Google Sheet</span>
+                            </div>
+                            <div v-else class="text-xs bg-amber-950 text-amber-400 px-3 py-1.5 rounded-full border border-amber-800/80 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                <span class="hidden sm:inline">Penyimpanan Lokal Browser</span>
+                            </div>
+                        </div>
+
+                        <form @submit.prevent="submitJournal" class="p-6 md:p-8 space-y-6">
+                            
+                            <!-- Baris 1: Tanggal, Mapel, Kelas -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Tanggal Pelaksanaan <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <i class="fa-solid fa-calendar-day absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                        <input 
+                                            type="date" 
+                                            v-model="journalForm.tanggal"
+                                            required
+                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm font-medium" 
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Mata Pelajaran <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <select 
+                                            v-model="journalForm.mapel"
+                                            required
+                                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm font-medium bg-white appearance-none"
+                                        >
+                                            <option value="" disabled>-- Pilih Mapel --</option>
+                                            <option v-for="mapel in mataPelajaran" :key="mapel" :value="mapel">{{ mapel }}</option>
+                                        </select>
+                                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Kelas <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <select 
+                                            v-model="journalForm.kelas"
+                                            required
+                                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm font-medium bg-white appearance-none"
+                                        >
+                                            <option value="" disabled>-- Pilih Kelas --</option>
+                                            <option v-for="k in kelasList" :key="k" :value="k">Kelas {{ k }}</option>
+                                        </select>
+                                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Baris 2: Jam ke, Masuk, Keluar -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Jam Ke <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <select 
+                                            v-model="journalForm.jamKe"
+                                            required
+                                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm font-medium bg-white appearance-none"
+                                        >
+                                            <option value="" disabled>-- Pilih Jam --</option>
+                                            <option v-for="j in jamKeList" :key="j" :value="j">Jam Ke-{{ j }}</option>
+                                        </select>
+                                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Jam Masuk <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <i class="fa-regular fa-clock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                        <input 
+                                            type="time" 
+                                            v-model="journalForm.jamMasuk"
+                                            required
+                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm font-medium" 
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Jam Keluar <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <i class="fa-regular fa-clock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                        <input 
+                                            type="time" 
+                                            v-model="journalForm.jamKeluar"
+                                            required
+                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm font-medium" 
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Baris 3: Materi Pokok & Metode -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Materi Pokok <span class="text-red-500">*</span></label>
+                                    <textarea 
+                                        v-model="journalForm.materi"
+                                        required
+                                        rows="3"
+                                        placeholder="Tuliskan topik / materi pokok yang diajarkan..."
+                                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm resize-none" 
+                                    ></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Metode Pembelajaran <span class="text-red-500">*</span></label>
+                                    <textarea 
+                                        v-model="journalForm.metode"
+                                        required
+                                        rows="3"
+                                        placeholder="Contoh: Ceramah, Diskusi Kelompok, PBL, Demonstrasi..."
+                                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm resize-none" 
+                                    ></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Baris 4: Media Pembelajaran -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <label class="block text-xs font-bold uppercase text-slate-700 mb-3 flex items-center gap-2">
+                                    <i class="fa-solid fa-cloud-arrow-up text-emerald-600 text-base"></i>
+                                    <span>Media Pembelajaran</span>
+                                </label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-xs text-slate-500 font-medium mb-1.5">1. Unggah File (Foto, PDF, Video)</p>
+                                        <input 
+                                            type="file" 
+                                            ref="fileInput"
+                                            accept="image/*,.pdf,video/*"
+                                            @change="handleFileUpload"
+                                            class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer"
+                                        />
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-slate-500 font-medium mb-1.5">2. ATAU Link Google Drive</p>
+                                        <input 
+                                            type="url" 
+                                            v-model="journalForm.mediaLink"
+                                            placeholder="https://drive.google.com/..."
+                                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs bg-white" 
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Baris 5: Refleksi Guru (Dua Kolom: Kekuatan & Kelemahan) -->
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold uppercase text-slate-700 flex items-center gap-2">
+                                    <i class="fa-solid fa-lightbulb text-amber-500 text-sm"></i>
+                                    <span>Refleksi Guru Pembelajaran</span>
+                                </label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100">
+                                        <label class="block text-xs font-bold uppercase text-emerald-800 mb-2 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                            <span>Kekuatan Pembelajaran <span class="text-red-500">*</span></span>
+                                        </label>
+                                        <textarea 
+                                            v-model="journalForm.kekuatan"
+                                            required
+                                            rows="3"
+                                            placeholder="Contoh: Siswa aktif berdiskusi, pemahaman terhadap materi sangat baik..."
+                                            class="w-full px-4 py-3 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm resize-none bg-white" 
+                                        ></textarea>
+                                    </div>
+                                    <div class="bg-amber-50/50 p-4 rounded-2xl border border-amber-100">
+                                        <label class="block text-xs font-bold uppercase text-amber-800 mb-2 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                                            <span>Kelemahan & Kendala <span class="text-red-500">*</span></span>
+                                        </label>
+                                        <textarea 
+                                            v-model="journalForm.kelemahan"
+                                            required
+                                            rows="3"
+                                            placeholder="Contoh: Pengelolaan waktu saat tanya jawab masih kurang optimal..."
+                                            class="w-full px-4 py-3 rounded-xl border border-amber-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition text-sm resize-none bg-white" 
+                                        ></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="pt-4 border-t border-slate-100">
+                                <button
+                                    type="submit"
+                                    :disabled="isSubmitting"
+                                    class="w-full sm:w-auto px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                                >
+                                    <i v-if="isSubmitting" class="fa-solid fa-spinner animate-spin"></i>
+                                    <i v-else class="fa-solid fa-paper-plane"></i>
+                                    <span>{{ isSubmitting ? 'Mengirim Data...' : 'Kirim Jurnal Mengajar' }}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- B. KEPALA SEKOLAH (ADMIN) DASHBOARD -->
+                <div v-else class="space-y-6">
+                    
+                    <!-- Print Only Official Header -->
+                    <div class="print-only mb-6 text-center border-b-2 border-slate-800 pb-4">
+                        <div class="flex items-center justify-center gap-4 mb-2">
+                            <img :src="logoUrl" alt="Logo" class="w-16 h-16 object-contain" @error="onLogoError" />
+                            <div>
+                                <h1 class="text-xl font-bold tracking-wide uppercase">SD ISLAM MAPURUJAYA</h1>
+                                <p class="text-xs">Laporan Rekapitulasi Jurnal Mengajar Harian Guru</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Bar for Admin Controls -->
+                    <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-4 no-print">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center">
+                                <i class="fa-solid fa-list-check text-white text-lg"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold">Rekapitulasi Jurnal Mengajar</h2>
+                                <p class="text-xs text-slate-400">Total data tersimpan: {{ journals.length }} entri</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button
+                                @click="showConfigModal = true"
+                                class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold transition flex items-center gap-2"
+                            >
+                                <i class="fa-solid fa-code text-emerald-400"></i>
+                                <span>Pengaturan Apps Script</span>
+                            </button>
+                            <button 
+                                @click="exportToWord"
+                                class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-blue-600/30"
+                                title="Ekspor rekap jurnal ke file Microsoft Word (.doc) untuk diedit"
+                            >
+                                <i class="fa-solid fa-file-word"></i>
+                                <span>Ekspor ke Word (.doc)</span>
+                            </button>
+                            <button 
+                                @click="printReport"
+                                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-emerald-600/30"
+                            >
+                                <i class="fa-solid fa-print"></i>
+                                <span>Cetak Direct</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Table Card -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print:border-none print:shadow-none">
+                        <div class="overflow-x-auto">
+                            <table v-if="journals.length > 0" class="w-full text-xs text-left border-collapse">
+                                <thead class="bg-slate-100 text-slate-700 font-bold uppercase border-b border-slate-200 print:bg-slate-200">
+                                    <tr>
+                                        <th class="p-3 border border-slate-300 text-center w-10">No</th>
+                                        <th class="p-3 border border-slate-300 whitespace-nowrap">Tanggal</th>
+                                        <th class="p-3 border border-slate-300 min-w-[130px]">Nama Guru</th>
+                                        <th class="p-3 border border-slate-300">Kelas & Mapel</th>
+                                        <th class="p-3 border border-slate-300 whitespace-nowrap">Jam</th>
+                                        <th class="p-3 border border-slate-300 min-w-[160px]">Materi & Metode</th>
+                                        <th class="p-3 border border-slate-300 min-w-[150px] bg-emerald-50/80 text-emerald-900">Kekuatan</th>
+                                        <th class="p-3 border border-slate-300 min-w-[150px] bg-amber-50/80 text-amber-900">Kelemahan</th>
+                                        <th class="p-3 border border-slate-300 no-print">Media</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(j, index) in journals" :key="j.id" class="border-b border-slate-200 hover:bg-slate-50/80">
+                                        <td class="p-3 border border-slate-300 text-center font-medium">{{ index + 1 }}</td>
+                                        <td class="p-3 border border-slate-300 whitespace-nowrap font-medium text-slate-800">
+                                            {{ formatDate(j.tanggal) }}
+                                        </td>
+                                        <td class="p-3 border border-slate-300 font-bold text-slate-800">
+                                            {{ j.guru }}
+                                        </td>
+                                        <td class="p-3 border border-slate-300">
+                                            <span class="block font-bold text-slate-700">Kelas {{ j.kelas }}</span>
+                                            <span class="inline-block text-emerald-700 font-semibold">{{ j.mapel }}</span>
+                                        </td>
+                                        <td class="p-3 border border-slate-300 whitespace-nowrap">
+                                            <span class="block font-bold">Ke-{{ j.jamKe }}</span>
+                                            <span class="text-[11px] text-slate-500">{{ j.jamMasuk }} - {{ j.jamKeluar }}</span>
+                                        </td>
+                                        <td class="p-3 border border-slate-300">
+                                            <p class="mb-1"><strong class="text-slate-700">Materi:</strong> {{ j.materi }}</p>
+                                            <p><strong class="text-slate-700">Metode:</strong> {{ j.metode }}</p>
+                                        </td>
+                                        <td class="p-3 border border-slate-300 text-slate-800 bg-emerald-50/20 leading-relaxed">
+                                            {{ j.kekuatan || j.refleksi || '-' }}
+                                        </td>
+                                        <td class="p-3 border border-slate-300 text-slate-800 bg-amber-50/20 leading-relaxed">
+                                            {{ j.kelemahan || '-' }}
+                                        </td>
+                                        <td class="p-3 border border-slate-300 no-print text-[11px]">
+                                            <div v-if="j.mediaFileName" class="truncate max-w-[110px] bg-slate-100 p-1 rounded border border-slate-200 mb-1" :title="j.mediaFileName">
+                                                <i class="fa-solid fa-paperclip text-slate-400 mr-1"></i>{{ j.mediaFileName }}
+                                            </div>
+                                            <div v-if="j.mediaLink">
+                                                <a :href="j.mediaLink" target="_blank" class="text-blue-600 hover:underline font-semibold flex items-center gap-1">
+                                                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Link Drive
+                                                </a>
+                                            </div>
+                                            <span v-if="!j.mediaFileName && !j.mediaLink" class="text-slate-400 italic">Tidak ada</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div v-else class="text-center py-16 no-print">
+                                <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400 text-2xl">
+                                    <i class="fa-solid fa-folder-open"></i>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-700">Belum Ada Data Jurnal</h3>
+                                <p class="text-xs text-slate-400 mt-1">Data yang dikirim guru akan ditampilkan di tabel ini.</p>
+                            </div>
+                        </div>
+
+                        <!-- Print Only Signature Block -->
+                        <div class="print-only mt-12 pr-8 flex justify-end">
+                            <div class="text-center w-64">
+                                <p class="text-xs mb-16">Mapurujaya, {{ currentFormattedDate }}</p>
+                                <p class="font-bold underline text-sm">Yati Rado, S.Pd, Gr</p>
+                                <p class="text-xs text-slate-600">Kepala Sekolah</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- Footer -->
+            <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
+                &copy; {{ new Date().getFullYear() }} SD Islam Mapurujaya. All rights reserved.
+            </footer>
+        </div>
+
+        <!-- 3. APPS SCRIPT CONFIG MODAL -->
+        <div v-if="showConfigModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 my-8 border border-slate-200">
+                <div class="flex justify-between items-center mb-4 border-b border-slate-200 pb-3">
+                    <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-gear text-emerald-600"></i>
+                        <span>Pengaturan & Kode Google Apps Script</span>
+                    </h3>
+                    <button @click="showConfigModal = false" class="text-slate-400 hover:text-slate-600 font-bold p-1">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <form @submit.prevent="saveScriptUrl" class="space-y-2">
+                        <label class="block text-xs font-bold uppercase text-slate-600">Web App URL Google Apps Script</label>
+                        <div class="flex gap-2">
+                            <input
+                                type="url"
+                                v-model="inputScriptUrl"
+                                placeholder="https://script.google.com/macros/s/.../exec"
+                                class="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                            />
+                            <button
+                                type="submit"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition"
+                            >
+                                Simpan URL
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-2">
+                        <p class="font-bold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info text-emerald-600"></i>
+                            <span>Langkah Integrasi Google Sheets:</span>
+                        </p>
+                        <ol class="list-decimal pl-4 space-y-1 text-slate-600">
+                            <li>Buka Google Sheet baru di Google Drive Anda.</li>
+                            <li>Klik menu <strong>Ekstensi (Extensions)</strong> &gt; <strong>Apps Script</strong>.</li>
+                            <li>Hapus semua kode bawaan, tempelkan kode Apps Script di bawah ini.</li>
+                            <li>Klik <strong>Deploy</strong> &gt; <strong>New deployment</strong>. Pilih tipe <strong>Web app</strong>.</li>
+                            <li>Atur <em>Execute as: Me</em> dan <em>Who has access: Anyone</em>. Klik Deploy.</li>
+                            <li>Salin URL Web App hasil deploy dan tempelkan pada kolom di atas.</li>
+                        </ol>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold uppercase text-slate-600">Kode Apps Script (Code.gs):</span>
+                            <button
+                                @click="copyAppsScriptCode"
+                                class="text-xs text-emerald-600 hover:text-emerald-700 font-semibold flex items-center gap-1"
+                            >
+                                <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                <span>{{ copied ? 'Tersalin!' : 'Salin Kode' }}</span>
+                            </button>
+                        </div>
+                        <pre class="bg-slate-900 text-slate-200 p-3 rounded-xl text-[11px] overflow-x-auto max-h-44 font-mono select-all">{{ appsScriptCode }}</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted, computed } = Vue;
+
+        createApp({
+            setup() {
+                const userList = [
+                    { name: "Hultiah Zahroni, S.Pd, Gr", niy: "201707002001", role: "teacher" },
+                    { name: "Jusni, A.Ma", niy: "201807002003", role: "teacher" },
+                    { name: "Moh. Ibnu Elwahan, S.Pd", niy: "201812001002", role: "teacher" },
+                    { name: "Haswania, S.Si, Gr", niy: "202207002004", role: "teacher" },
+                    { name: "Kurnia Sakram, S.Pd, Gr", niy: "202407002006", role: "teacher" },
+                    { name: "Amirullah", niy: "202409001007", role: "teacher" },
+                    { name: "Abd. Hamid, SH", niy: "202409001008", role: "teacher" },
+                    { name: "Moh. Ilham Alkais Baharudin", niy: "202411002009", role: "teacher" },
+                    { name: "Ika Yuni Ayuningsih, SE", niy: "202511002010", role: "teacher" },
+                    { name: "Saidatul Magavira Mayalibit, S.Pd", niy: "202603002011", role: "teacher" },
+                    { name: "Ratih Dewi Mashitoh, S.Pd", niy: "202606002012", role: "teacher" },
+                    { name: "Mukminalda", niy: "202401002005", role: "teacher" },
+                    { name: "Yati Rado, S.Pd, Gr (Kepala Sekolah)", niy: "admin123", role: "admin" }
+                ];
+
+                const mataPelajaran = [
+                    "PAI", "Pendidikan Pancasila", "Bahasa Indonesia", "Matematika", 
+                    "IPAS", "IPA", "IPS", "Bahasa Inggris", "PJOK", "SENI", 
+                    "MULOK", "Informatika", "Kokurikuler"
+                ];
+
+                const kelasList = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+                const jamKeList = ["1", "2", "3"];
+
+                // Logo direct link
+                const logoUrl = ref("https://lh3.googleusercontent.com/d/13FfergQHO2WGkuzLkdYeeZ4toN5tax5-");
+                
+                // Reactive State
+                const currentUser = ref(null);
+                const journals = ref([]);
+                const showPassword = ref(false);
+                const loginError = ref("");
+                const isSubmitting = ref(false);
+                const scriptUrl = ref("");
+                const inputScriptUrl = ref("");
+                const showConfigModal = ref(false);
+                const copied = ref(false);
+
+                const toast = reactive({
+                    show: false,
+                    type: 'success',
+                    message: ''
+                });
+
+                const loginForm = reactive({
+                    name: '',
+                    password: ''
+                });
+
+                const journalForm = reactive({
+                    tanggal: new Date().toISOString().split('T')[0],
+                    mapel: '',
+                    kelas: '',
+                    materi: '',
+                    jamKe: '',
+                    jamMasuk: '',
+                    jamKeluar: '',
+                    metode: '',
+                    mediaLink: '',
+                    kekuatan: '',
+                    kelemahan: '',
+                    fileData: null,
+                    fileName: null,
+                    fileType: null
+                });
+
+                const appsScriptCode = `function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "ID", "Waktu Submit", "Tanggal", "Nama Guru", "Mapel", 
+        "Kelas", "Jam Ke", "Jam Masuk", "Jam Keluar", "Materi", 
+        "Metode", "Kekuatan", "Kelemahan", "Media File (Drive Link)", "Media Link"
+      ]);
+    }
+    
+    var fileUrl = "";
+    if (data.fileData && data.fileName) {
+      var folderName = "Jurnal_SDI_Mapurujaya_Media";
+      var folders = DriveApp.getFoldersByName(folderName);
+      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+      
+      var decoded = Utilities.base64Decode(data.fileData);
+      var blob = Utilities.newBlob(decoded, data.fileType, data.fileName);
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      fileUrl = file.getUrl();
+    }
+
+    sheet.appendRow([
+      data.id,
+      data.waktuSubmit,
+      data.tanggal,
+      data.guru,
+      data.mapel,
+      data.kelas,
+      data.jamKe,
+      data.jamMasuk,
+      data.jamKeluar,
+      data.materi,
+      data.metode,
+      data.kekuatan,
+      data.kelemahan,
+      fileUrl,
+      data.mediaLink
+    ]);
+
+    return ContentService.createTextOutput(JSON.stringify({ result: "success", fileUrl: fileUrl }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({ result: "error", error: error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+                onMounted(() => {
+                    const savedJournals = localStorage.getItem('sdi_mapurujaya_journals');
+                    if (savedJournals) {
+                        journals.value = JSON.parse(savedJournals);
+                    }
+                    const savedUrl = localStorage.getItem('sdi_script_url');
+                    if (savedUrl) {
+                        scriptUrl.value = savedUrl;
+                        inputScriptUrl.value = savedUrl;
+                    }
+                });
+
+                const showToastNotification = (type, message) => {
+                    toast.type = type;
+                    toast.message = message;
+                    toast.show = true;
+                    setTimeout(() => {
+                        toast.show = false;
+                    }, 3000);
+                };
+
+                const handleLogin = () => {
+                    loginError.value = "";
+                    const targetUser = userList.find(u => u.name === loginForm.name);
+                    if (targetUser && targetUser.niy === loginForm.password) {
+                        currentUser.value = targetUser;
+                        showToastNotification('success', `Selamat datang, ${targetUser.name}`);
+                    } else {
+                        loginError.value = "Password (NIY) yang Anda masukkan salah. Periksa kembali.";
+                    }
+                };
+
+                const handleLogout = () => {
+                    currentUser.value = null;
+                    loginForm.name = "";
+                    loginForm.password = "";
+                };
+
+                const handleFileUpload = (event) => {
+                    const file = event.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            journalForm.fileName = file.name;
+                            journalForm.fileType = file.type;
+                            journalForm.fileData = e.target.result.split(',')[1];
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        journalForm.fileName = null;
+                        journalForm.fileType = null;
+                        journalForm.fileData = null;
+                    }
+                };
+
+                const submitJournal = async () => {
+                    isSubmitting.value = true;
+                    const newJournal = {
+                        id: Date.now(),
+                        guru: currentUser.value.name,
+                        tanggal: journalForm.tanggal,
+                        mapel: journalForm.mapel,
+                        kelas: journalForm.kelas,
+                        jamKe: journalForm.jamKe,
+                        jamMasuk: journalForm.jamMasuk,
+                        jamKeluar: journalForm.jamKeluar,
+                        materi: journalForm.materi,
+                        metode: journalForm.metode,
+                        kekuatan: journalForm.kekuatan,
+                        kelemahan: journalForm.kelemahan,
+                        mediaFileName: journalForm.fileName,
+                        mediaLink: journalForm.mediaLink,
+                        waktuSubmit: new Date().toLocaleString('id-ID')
+                    };
+
+                    // Kirim ke Google Apps Script (jika URL dikonfigurasi)
+                    if (scriptUrl.value) {
+                        try {
+                            const payload = {
+                                action: 'addJournal',
+                                ...newJournal,
+                                fileData: journalForm.fileData,
+                                fileName: journalForm.fileName,
+                                fileType: journalForm.fileType
+                            };
+
+                            await fetch(scriptUrl.value, {
+                                method: 'POST',
+                                mode: 'no-cors',
+                                headers: { 'Content-Type': 'text/plain' },
+                                body: JSON.stringify(payload)
+                            });
+                        } catch (err) {
+                            console.error("Gagal mengirim ke Apps Script:", err);
+                        }
+                    }
+
+                    // Simpan ke local storage
+                    journals.value.unshift(newJournal);
+                    localStorage.setItem('sdi_mapurujaya_journals', JSON.stringify(journals.value));
+
+                    showToastNotification('success', 'Jurnal berhasil dikirim dan tersimpan!');
+                    isSubmitting.value = false;
+
+                    // Reset Form
+                    journalForm.mapel = '';
+                    journalForm.kelas = '';
+                    journalForm.materi = '';
+                    journalForm.jamKe = '';
+                    journalForm.jamMasuk = '';
+                    journalForm.jamKeluar = '';
+                    journalForm.metode = '';
+                    journalForm.mediaLink = '';
+                    journalForm.kekuatan = '';
+                    journalForm.kelemahan = '';
+                    journalForm.fileData = null;
+                    journalForm.fileName = null;
+                    journalForm.fileType = null;
+                };
+
+                const saveScriptUrl = () => {
+                    scriptUrl.value = inputScriptUrl.value;
+                    localStorage.setItem('sdi_script_url', inputScriptUrl.value);
+                    showConfigModal.value = false;
+                    showToastNotification('success', 'URL Google Apps Script berhasil disimpan!');
+                };
+
+                const copyAppsScriptCode = () => {
+                    navigator.clipboard.writeText(appsScriptCode);
+                    copied.value = true;
+                    setTimeout(() => { copied.value = false; }, 2000);
+                };
+
+                const printReport = () => {
+                    window.print();
+                };
+
+                const exportToWord = () => {
+                    if (journals.value.length === 0) {
+                        showToastNotification('error', 'Belum ada data jurnal untuk diekspor!');
+                        return;
+                    }
+
+                    // Susun baris tabel HTML dengan 2 kolom refleksi (Kekuatan & Kelemahan)
+                    const tableRows = journals.value.map((j, index) => `
+                        <tr>
+                            <td style="text-align: center; border: 1px solid #64748b; padding: 6px;">${index + 1}</td>
+                            <td style="border: 1px solid #64748b; padding: 6px;">${formatDate(j.tanggal)}</td>
+                            <td style="border: 1px solid #64748b; padding: 6px; font-weight: bold;">${j.guru}</td>
+                            <td style="border: 1px solid #64748b; padding: 6px;">
+                                <strong>Kelas ${j.kelas}</strong><br/>
+                                <span style="color: #047857; font-weight: 600;">${j.mapel}</span>
+                            </td>
+                            <td style="border: 1px solid #64748b; padding: 6px;">
+                                <strong>Jam Ke-${j.jamKe}</strong><br/>
+                                <span style="font-size: 9pt; color: #475569;">${j.jamMasuk} - ${j.jamKeluar}</span>
+                            </td>
+                            <td style="border: 1px solid #64748b; padding: 6px;">
+                                <strong>Materi:</strong> ${j.materi}<br/>
+                                <strong>Metode:</strong> ${j.metode}
+                            </td>
+                            <td style="border: 1px solid #64748b; padding: 6px; background-color: #f0fdf4;">${j.kekuatan || j.refleksi || '-'}</td>
+                            <td style="border: 1px solid #64748b; padding: 6px; background-color: #fffbeb;">${j.kelemahan || '-'}</td>
+                            <td style="border: 1px solid #64748b; padding: 6px; font-size: 9pt;">
+                                ${j.mediaFileName ? `File: ${j.mediaFileName}<br/>` : ''}
+                                ${j.mediaLink ? `<a href="${j.mediaLink}" target="_blank">Link Drive</a>` : ''}
+                                ${!j.mediaFileName && !j.mediaLink ? '<span style="color:#94a3b8;">Tidak ada</span>' : ''}
+                            </td>
+                        </tr>
+                    `).join('');
+
+                    // Dokumen HTML standar yang dipahami Word secara presisi
+                    const wordHtml = `
+                        <html xmlns:o='urn:schemas-microsoft-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                        <head>
+                            <meta charset="utf-8">
+                            <title>Rekapitulasi Jurnal Mengajar SD Islam Mapurujaya</title>
+                            <style>
+                                body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 11pt; color: #0f172a; line-height: 1.4; }
+                                .kop-surat { text-align: center; margin-bottom: 20px; border-bottom: 3px double #000; padding-bottom: 10px; }
+                                .kop-title { font-size: 16pt; font-weight: bold; text-transform: uppercase; margin: 0; color: #064e3b; }
+                                .kop-sub { font-size: 11pt; font-weight: bold; margin-top: 4px; color: #334155; }
+                                table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 10pt; }
+                                th { background-color: #047857; color: #ffffff; border: 1px solid #064e3b; padding: 8px; font-weight: bold; text-align: center; }
+                                td { border: 1px solid #cbd5e1; padding: 8px; vertical-align: top; }
+                                tr:nth-child(even) { background-color: #f8fafc; }
+                                .signature-box { margin-top: 40px; float: right; width: 250px; text-align: center; }
+                                .signature-space { height: 60px; }
+                                .signature-name { font-weight: bold; text-decoration: underline; font-size: 11pt; }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="kop-surat">
+                                <h1 class="kop-title">SD ISLAM MAPURUJAYA</h1>
+                                <div class="kop-sub">REKAPITULASI JURNAL MENGAJAR HARIAN GURU</div>
+                                <div style="font-size: 9pt; color: #64748b; margin-top: 4px;">Tanggal Unduh: ${currentFormattedDate.value}</div>
+                            </div>
+
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width: 30px;">No</th>
+                                        <th style="width: 100px;">Tanggal</th>
+                                        <th style="width: 130px;">Nama Guru</th>
+                                        <th style="width: 90px;">Kelas & Mapel</th>
+                                        <th style="width: 70px;">Jam</th>
+                                        <th style="width: 150px;">Materi & Metode</th>
+                                        <th style="width: 140px;">Kekuatan</th>
+                                        <th style="width: 140px;">Kelemahan</th>
+                                        <th style="width: 80px;">Media</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${tableRows}
+                                </tbody>
+                            </table>
+
+                            <div class="signature-box">
+                                <p>Mapurujaya, ${currentFormattedDate.value}</p>
+                                <div class="signature-space"></div>
+                                <p class="signature-name">Yati Rado, S.Pd, Gr</p>
+                                <p style="font-size: 10pt; margin-top: 2px;">Kepala Sekolah</p>
+                            </div>
+                        </body>
+                        </html>
+                    `;
+
+                    // Generate file Blob Word (.doc)
+                    const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `Rekap_Jurnal_Mengajar_SDI_Mapurujaya_${new Date().toISOString().split('T')[0]}.doc`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+
+                    showToastNotification('success', 'Rekap jurnal berhasil diunduh dalam format Word (.doc)!');
+                };
+
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+                    return new Date(dateStr).toLocaleDateString('id-ID', opts);
+                };
+
+                const currentFormattedDate = computed(() => {
+                    return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                });
+
+                const onLogoError = (e) => {
+                    e.target.src = "https://cdn-icons-png.flaticon.com/512/3074/3074063.png";
+                };
+
+                return {
+                    userList,
+                    mataPelajaran,
+                    kelasList,
+                    jamKeList,
+                    logoUrl,
+                    currentUser,
+                    journals,
+                    showPassword,
+                    loginError,
+                    isSubmitting,
+                    scriptUrl,
+                    inputScriptUrl,
+                    showConfigModal,
+                    copied,
+                    toast,
+                    loginForm,
+                    journalForm,
+                    appsScriptCode,
+                    handleLogin,
+                    handleLogout,
+                    handleFileUpload,
+                    submitJournal,
+                    saveScriptUrl,
+                    copyAppsScriptCode,
+                    printReport,
+                    exportToWord,
+                    formatDate,
+                    currentFormattedDate,
+                    onLogoError
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
